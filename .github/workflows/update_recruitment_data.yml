@@ -1,0 +1,63 @@
+# Runs weekly (and on manual trigger) to update recruitment_data.json
+# from the ArknightsAssets game data repository.
+#
+# The processed file is committed back to this repo so the mobile app
+# can fetch it directly from GitHub's raw CDN at zero cost.
+
+name: Update Recruitment Data
+
+on:
+  schedule:
+    # Every Monday at 06:00 UTC (covers most Arknights maintenance windows)
+    - cron: '0 6 * * 1'
+  workflow_dispatch: # Allow manual trigger from GitHub UI
+
+permissions:
+  contents: write
+
+jobs:
+  update-data:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Download source data
+        run: |
+          mkdir -p /tmp/akdata
+          curl -sL -o /tmp/akdata/character_table.json \
+            "https://raw.githubusercontent.com/ArknightsAssets/ArknightsGamedata/master/en/gamedata/excel/character_table.json"
+          curl -sL -o /tmp/akdata/gacha_table.json \
+            "https://raw.githubusercontent.com/ArknightsAssets/ArknightsGamedata/master/en/gamedata/excel/gacha_table.json"
+
+      - name: Process recruitment data
+        run: |
+          python scripts/process_recruitment.py \
+            /tmp/akdata/character_table.json \
+            /tmp/akdata/gacha_table.json \
+            recruitment_data.json
+
+      - name: Check for changes
+        id: changes
+        run: |
+          if git diff --quiet recruitment_data.json; then
+            echo "changed=false" >> $GITHUB_OUTPUT
+            echo "No changes detected."
+          else
+            echo "changed=true" >> $GITHUB_OUTPUT
+            echo "Changes detected!"
+          fi
+
+      - name: Commit and push
+        if: steps.changes.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add recruitment_data.json
+          git commit -m "chore: auto-update recruitment data [skip ci]"
+          git push

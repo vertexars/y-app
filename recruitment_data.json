@@ -132,6 +132,17 @@
     ]
   },
   {
+    "name": "Kal'tsit",
+    "rarity": 6,
+    "tags": [
+      "Medic",
+      "Ranged",
+      "Summon",
+      "Healing",
+      "Top Operator"
+    ]
+  },
+  {
     "name": "Magallan",
     "rarity": 6,
     "tags": [
@@ -342,6 +353,17 @@
       "DPS",
       "Crowd-Control",
       "Top Operator"
+    ]
+  },
+  {
+    "name": "Akafuyu",
+    "rarity": 5,
+    "tags": [
+      "Guard",
+      "Melee",
+      "Survival",
+      "DPS",
+      "Senior Operator"
     ]
   },
   {
